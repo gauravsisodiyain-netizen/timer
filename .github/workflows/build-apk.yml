@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -40,8 +40,13 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses || true
+          fi
 
       - name: Build APK
         working-directory: android
@@ -52,3 +57,12 @@ jobs:
         with:
           name: Premium-3D-Timer-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Premium 3D Timer v1.0.0
+          body: Download `app-debug.apk` below to install the Premium 3D Timer app on Android.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: "true"
