@@ -612,8 +612,8 @@ function TimerVisual({ progressRef, statusRef, quality, reducedMotion, size = 26
    PROGRESS RING — circular countdown scale around the 3D visual
    ============================================================================ */
 
-function ProgressRing({ remainingRatio, plannedMinutes, size = 300, strokeWidth = 3 }) {
-  const r = size / 2 - strokeWidth * 5;
+function ProgressRing({ remainingRatio, plannedMinutes, size = 320, strokeWidth = 3 }) {
+  const r = size / 2 - 34;
   const C = 2 * Math.PI * r;
   const dashOffset = C * (1 - remainingRatio);
   const tickCount = 48;
@@ -628,8 +628,8 @@ function ProgressRing({ remainingRatio, plannedMinutes, size = 300, strokeWidth 
   for (let i = 0; i < tickCount; i++) {
     const angle = (i / tickCount) * 360;
     const rad = ((angle - 90) * Math.PI) / 180;
-    const inner = r - 7;
-    const outer = r + 7;
+    const inner = r - 6;
+    const outer = r + 6;
     const x1 = size / 2 + inner * Math.cos(rad);
     const y1 = size / 2 + inner * Math.sin(rad);
     const x2 = size / 2 + outer * Math.cos(rad);
@@ -650,7 +650,7 @@ function ProgressRing({ remainingRatio, plannedMinutes, size = 300, strokeWidth 
   }
 
   return (
-    <svg width={size} height={size} className="progress-ring">
+    <svg viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="xMidYMid meet" className="progress-ring">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={strokeWidth} />
       <circle
         cx={size / 2}
@@ -669,7 +669,7 @@ function ProgressRing({ remainingRatio, plannedMinutes, size = 300, strokeWidth 
       {labels.map((lab, i) => {
         const angle = i * 90;
         const rad = ((angle - 90) * Math.PI) / 180;
-        const lr = r + 24;
+        const lr = r + 20;
         const x = size / 2 + lr * Math.cos(rad);
         const y = size / 2 + lr * Math.sin(rad);
         return (
@@ -897,14 +897,13 @@ function ConsistencyRing({ value, size = 60 }) {
   );
 }
 
-function HomeScreen({ profile, sessions, settings, onNavigate, onNewTimer, onEditAvatar }) {
+function ProfileScreen({ profile, sessions, settings, onNavigate, onEditAvatar }) {
   const stats = useMemo(() => computeStats(sessions), [sessions]);
-  const recent = sessions.slice(0, 5);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="screen home-screen">
+    <div className="screen profile-screen">
       <div className="home-header">
         <div>
           <div className="home-greeting">
@@ -912,8 +911,8 @@ function HomeScreen({ profile, sessions, settings, onNavigate, onNewTimer, onEdi
           </div>
           <div className="home-workspace">{profile.workspaceName}</div>
         </div>
-        <CircleIconButton ariaLabel="Open settings" onClick={() => onNavigate("settings")}>
-          <MoreVertical size={18} />
+        <CircleIconButton ariaLabel="Open settings & accessibility" onClick={() => onNavigate("settings")}>
+          <SettingsIcon size={18} />
         </CircleIconButton>
       </div>
 
@@ -928,42 +927,6 @@ function HomeScreen({ profile, sessions, settings, onNavigate, onNewTimer, onEdi
         <div className="stat-divider" />
         <StatCell icon={<SkipForward size={15} />} label="Skipped" value={stats.skipped} />
       </GlassPanel>
-
-      <div className="section-header">
-        <span>Recent Timers</span>
-        <button className="link-button" onClick={() => onNavigate("history")}>
-          View All <ChevronRight size={14} />
-        </button>
-      </div>
-
-      {recent.length === 0 ? (
-        <GlassPanel className="recent-empty">
-          <EmptyState icon={<Clock size={20} />} title="No sessions yet" subtitle="Start your first timer below to see it here." />
-        </GlassPanel>
-      ) : (
-        <GlassPanel className="recent-list">
-          {recent.map((s, i) => (
-            <div className="recent-row" key={s.id}>
-              <div className="recent-icon">
-                <RotateCcw size={15} />
-              </div>
-              <div className="recent-main">
-                <div className="recent-name">{s.timerName}</div>
-                <div className="recent-date">{formatSessionDate(s.startTime)}</div>
-              </div>
-              <div className="recent-right">
-                <StatusPill status={s.status} />
-                <div className="recent-duration">
-                  {s.status === "completed"
-                    ? formatDuration(s.plannedDuration)
-                    : `${formatDuration(s.elapsedDuration)} / ${formatDuration(s.plannedDuration)}`}
-                </div>
-              </div>
-              <MiniScoreRing score={s.score} status={s.status} size={38} />
-            </div>
-          ))}
-        </GlassPanel>
-      )}
 
       <GlassPanel className="score-panel">
         <div className="score-block">
@@ -984,9 +947,9 @@ function HomeScreen({ profile, sessions, settings, onNavigate, onNewTimer, onEdi
         <ConsistencyRing value={stats.consistency} />
       </GlassPanel>
 
-      <div className="home-bottom-spacer" />
-      <button className="fab" onClick={onNewTimer} aria-label="Start a new timer">
-        <Play size={20} fill="#050505" color="#050505" />
+      <button className="ghost-button profile-settings-btn" onClick={() => onNavigate("settings")}>
+        <SettingsIcon size={15} style={{ verticalAlign: "middle", marginRight: 8 }} />
+        App & Accessibility Settings
       </button>
     </div>
   );
@@ -1084,7 +1047,7 @@ function DecorativeArc({ reducedMotion }) {
    SET TIMER SCREEN
    ============================================================================ */
 
-function SetTimerScreen({ onBack, onStart, settings, defaultHours, defaultMinutes }) {
+function SetTimerScreen({ onOpenSettings, onStart, settings, defaultHours, defaultMinutes }) {
   const [hours, setHours] = useState(defaultHours ?? 0);
   const [minutes, setMinutes] = useState(defaultMinutes ?? 25);
   const [timerName, setTimerName] = useState("");
@@ -1101,8 +1064,8 @@ function SetTimerScreen({ onBack, onStart, settings, defaultHours, defaultMinute
   return (
     <div className="screen set-timer-screen">
       <div className="set-timer-header">
-        <CircleIconButton ariaLabel="Back" onClick={onBack}>
-          <ArrowLeft size={18} />
+        <CircleIconButton ariaLabel="Accessibility & Settings" onClick={onOpenSettings}>
+          <SettingsIcon size={18} />
         </CircleIconButton>
         <DecorativeArc reducedMotion={settings.reducedMotion} />
       </div>
@@ -1750,7 +1713,14 @@ function SettingsScreen({ profile, settings, sessionsCount, onBack, onUpdateProf
 
 export default function TimerApp() {
   const [loading, setLoading] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
   const [screen, setScreen] = useState("welcome");
+
+  // ---- brief opening splash transition ----
+  useEffect(() => {
+    const t = setTimeout(() => setShowSplash(false), 650);
+    return () => clearTimeout(t);
+  }, []);
   const [profile, setProfile] = useState(null);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [sessions, setSessions] = useState([]);
@@ -1923,46 +1893,50 @@ export default function TimerApp() {
   }
 
   function goBack() {
-    const map = { setTimer: "home", history: "home", analytics: "home", settings: "home" };
+    const map = { history: "home", analytics: "home", profile: "home", settings: "home" };
     setScreen(map[screen] || "home");
   }
 
   const showBottomNav = profile && !["welcome", "activeTimer", "completion"].includes(screen);
 
-  if (loading) {
+  if (loading || showSplash) {
     return (
-      <div className="app-root loading-root">
+      <div className="app-root loading-root splash-root">
         <style>{APP_CSS}</style>
-        <div className="loading-spinner" aria-label="Loading" />
+        <div className="splash-mark" aria-label="Loading Timer">
+          <div className="splash-ring">
+            <Clock size={34} strokeWidth={1.6} color="#ffffff" />
+          </div>
+          <div className="splash-title">Timer</div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="app-root">
+    <div className={`app-root ${settings.reducedMotion ? "no-motion" : ""}`}>
       <style>{APP_CSS}</style>
       <div className="app-frame">
         <ScreenShell screenKey={screen} reducedMotion={settings.reducedMotion}>
           {screen === "welcome" && <WelcomeScreen onSubmit={handleOnboardingSubmit} settings={settings} />}
 
-          {screen === "home" && profile && (
-            <HomeScreen
-              profile={profile}
-              sessions={sessions}
-              settings={settings}
-              onNavigate={setScreen}
-              onNewTimer={() => setScreen("setTimer")}
-              onEditAvatar={() => setScreen("settings")}
-            />
-          )}
-
-          {screen === "setTimer" && (
+          {screen === "home" && (
             <SetTimerScreen
-              onBack={goBack}
+              onOpenSettings={() => setScreen("settings")}
               onStart={handleStartTimer}
               settings={settings}
               defaultHours={settings.defaultHours}
               defaultMinutes={settings.defaultMinutes}
+            />
+          )}
+
+          {screen === "profile" && profile && (
+            <ProfileScreen
+              profile={profile}
+              sessions={sessions}
+              settings={settings}
+              onNavigate={setScreen}
+              onEditAvatar={() => setScreen("settings")}
             />
           )}
 
@@ -1982,7 +1956,7 @@ export default function TimerApp() {
               session={lastSession}
               settings={settings}
               onDone={() => setScreen("home")}
-              onStartAnother={() => setScreen("setTimer")}
+              onStartAnother={() => setScreen("home")}
             />
           )}
 
@@ -2019,9 +1993,9 @@ export default function TimerApp() {
             <TrendingUp size={18} />
             <span>Analytics</span>
           </button>
-          <button className={`nav-btn ${screen === "settings" ? "active" : ""}`} onClick={() => setScreen("settings")}>
-            <SettingsIcon size={18} />
-            <span>Settings</span>
+          <button className={`nav-btn ${screen === "profile" ? "active" : ""}`} onClick={() => setScreen("profile")}>
+            <User size={18} />
+            <span>Profile</span>
           </button>
         </nav>
       )}
@@ -2199,7 +2173,7 @@ const APP_CSS = `
 .home-workspace { color: var(--text-dim); font-size: 12.5px; margin-top: 2px; }
 
 .member-card-scene { perspective: 1400px; margin: 4px 0 2px; }
-.member-card-wrap { position: relative; width: 100%; height: 200px; cursor: pointer; }
+.member-card-wrap { position: relative; width: 100%; height: 226px; cursor: pointer; }
 .member-card-inner {
   position: relative; width: 100%; height: 100%; transition: transform 0.7s cubic-bezier(0.4,0.2,0.2,1);
   transform-style: preserve-3d;
@@ -2212,22 +2186,23 @@ const APP_CSS = `
   box-shadow: 0 24px 48px -20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.08);
 }
 .member-card-front {
+  display: flex; flex-direction: column; justify-content: space-between;
   background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015));
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 .member-avatar {
-  width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(160deg,#3a3a3f,#1a1a1c);
+  width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(160deg,#3a3a3f,#1a1a1c);
   border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 700; font-size: 16px; color: #fff; margin-bottom: 10px;
-  cursor: pointer; overflow: hidden; padding: 0;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px; color: #fff; margin-bottom: 8px;
+  cursor: pointer; overflow: hidden; padding: 0; flex-shrink: 0;
 }
 .member-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.member-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
-.member-username { color: var(--text-dim); font-size: 12.5px; margin-top: 1px; }
-.member-id-block { margin-top: 14px; }
+.member-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.2; }
+.member-username { color: var(--text-dim); font-size: 12.5px; margin-top: 2px; }
+.member-id-block { margin-top: 12px; }
 .member-id-label { font-size: 9.5px; letter-spacing: 1.2px; color: var(--text-dimmer); font-weight: 700; }
-.member-id-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin-top: 1px; }
-.member-since { position: absolute; bottom: 18px; left: 20px; font-size: 11px; color: var(--text-dim); }
+.member-id-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
+.member-since { font-size: 11px; color: var(--text-dim); margin-top: 8px; }
 
 .member-card-back {
   transform: rotateY(180deg);
@@ -2400,11 +2375,11 @@ const APP_CSS = `
 
 /* ---------- history screen ---------- */
 .search-input { margin-top: 2px; }
-.filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.filter-row { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: space-between; padding-bottom: 2px; }
 .filter-chip {
-  flex-shrink: 0; background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border-soft);
-  color: var(--text-dim); padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  transition: all 0.15s;
+  flex: 1; text-align: center; white-space: nowrap; background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border-soft);
+  color: var(--text-dim); padding: 8px 6px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: all 0.18s ease;
 }
 .filter-chip.active { background: #fff; color: #0a0a0a; border-color: #fff; }
 
@@ -2513,9 +2488,22 @@ const APP_CSS = `
   .analytics-grid { gap: 8px; }
 }
 
+.splash-root { background: #050506; }
+.splash-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; animation: splashIn 0.45s cubic-bezier(0.16,1,0.3,1); }
+.splash-ring {
+  width: 78px; height: 78px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.55);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 36px rgba(255,255,255,0.22), inset 0 0 18px rgba(255,255,255,0.08);
+  animation: splashPulse 1.1s ease-in-out infinite alternate;
+}
+.splash-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #fff; }
+@keyframes splashIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes splashPulse { from { transform: scale(0.98); box-shadow: 0 0 24px rgba(255,255,255,0.16); } to { transform: scale(1.03); box-shadow: 0 0 42px rgba(255,255,255,0.32); } }
+.profile-settings-btn { display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+
 /* Android / mobile WebView refinements */
-html, body, #root { min-height: 100%; }
-body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin: 0; padding: 0; background: #050506; min-height: 100%; width: 100%; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; background: #050506; }
 button, input { font: inherit; }
 input { -webkit-user-select: text; user-select: text; }
 `;
